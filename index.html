@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meridian Bank Assistant</title>
+<meta name="claude:search" content="A rule-based banking FAQ chatbot for a fictional bank called Meridian Bank. Visitors tap menu options or type questions about savings accounts, loans, debit cards and banking services, and get instant answers from a decision tree plus a loan EMI calculator. Looks like a clean customer-support chat window. Also known as a bank help bot or FAQ assistant.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#EEF3F2;--card:#FFFFFF;--ink:#12302F;--muted:#5B7473;--line:#D3DFDD;--brand:#0E5A57;--brand-ink:#FFFFFF;--bot:#E6EFED;--user:#0E5A57;--chip:#FFFFFF;--chip-hover:#E1F0EE;--gold:#B7861A}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B1514;--card:#122322;--ink:#E4F0EE;--muted:#93ADAA;--line:#25403E;--brand:#3FB5AE;--brand-ink:#06201F;--bot:#1A302E;--user:#2A8F89;--chip:#122322;--chip-hover:#1D3735;--gold:#E0B246}}
+:root[data-theme="dark"]{--bg:#0B1514;--card:#122322;--ink:#E4F0EE;--muted:#93ADAA;--line:#25403E;--brand:#3FB5AE;--brand-ink:#06201F;--bot:#1A302E;--user:#2A8F89;--chip:#122322;--chip-hover:#1D3735;--gold:#E0B246}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center;align-items:stretch}
+.app{width:100%;max-width:760px;height:100%;display:flex;flex-direction:column;background:var(--card);border-left:1px solid var(--line);border-right:1px solid var(--line)}
+header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:10px;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-weight:600;font-size:20px}
+header h1{font-size:17px;margin:0;font-weight:600}
+header p{margin:0;font-size:13px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2FA36B;margin-right:6px}
+.hbtn{margin-left:auto;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer}
+.hbtn:hover{background:var(--chip-hover)}
+#log{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:86%;padding:12px 14px;border-radius:14px;overflow-wrap:anywhere}
+.msg.bot{background:var(--bot);border-bottom-left-radius:4px;align-self:flex-start}
+.msg.user{background:var(--user);color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
+.msg b{font-weight:600}.msg ul{margin:6px 0 0;padding-left:20px}.msg li{margin:2px 0}
+.msg .note{display:block;margin-top:8px;font-size:13px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-self:flex-start;max-width:100%}
+.chip{border:1px solid var(--brand);background:var(--chip);color:var(--brand);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:background .15s}
+.chip:hover{background:var(--chip-hover)}
+.chip.ghost{border-color:var(--line);color:var(--muted)}
+.chip:focus-visible,.hbtn:focus-visible,#send:focus-visible,#inp:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.typing{display:flex;gap:4px;padding:14px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:b 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.typing i{animation:none;opacity:.6}}
+.emi{display:grid;grid-template-columns:1fr auto;gap:2px 16px;margin-top:8px}.emi span:nth-child(even){text-align:right;font-weight:600}
+form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+#inp{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:12px 14px;font:inherit}
+#send{border:0;background:var(--brand);color:var(--brand-ink);border-radius:10px;padding:0 20px;font:inherit;font-weight:600;cursor:pointer}
+.fine{font-size:12px;color:var(--muted);text-align:center;padding:0 16px 8px}
+@media (max-width:560px){.app{border:0}.msg{max-width:92%}#log{padding:14px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo" aria-hidden="true">M</div>
+    <div><h1>Meridian Bank Assistant</h1><p><span class="dot"></span>Answers on accounts, loans, cards and services</p></div>
+    <button class="hbtn" id="restart" type="button">Start over</button>
+  </header>
+  <div id="log" role="log" aria-live="polite"></div>
+  <div class="fine">Demo bot for a fictional bank. Rates and fees are sample figures.</div>
+  <form id="f" autocomplete="off">
+    <input id="inp" type="text" placeholder="Type a question, e.g. “how to block my card”" aria-label="Your question">
+    <button id="send" type="submit">Send</button>
+  </form>
+</div>
+<script>
+var MENU=[["Savings accounts","savings"],["Loans","loans"],["Debit cards","cards"],["Banking services","services"],["Talk to a person","human"]];
+var N={
+start:{t:"Hello, I’m the Meridian Bank assistant. What would you like help with?",o:MENU,root:1},
+savings:{t:"We offer four savings accounts. Which one do you want to know about?",o:[["Basic Savings","sv_basic"],["Premium Savings","sv_prem"],["Salary Account","sv_sal"],["Kids’ Account","sv_kid"],["How to open one","sv_open"]]},
+sv_basic:{t:"<b>Basic Savings</b><ul><li>Interest: 3.0% a year, paid quarterly</li><li>Minimum balance: ₹2,000</li><li>Free debit card and net banking</li></ul>",o:[["How to open one","sv_open"],["Other accounts","savings"]]},
+sv_prem:{t:"<b>Premium Savings</b><ul><li>Interest: 3.5% a year on balances above ₹1 lakh</li><li>Minimum balance: ₹25,000</li><li>Unlimited free ATM use and 4 airport lounge visits a year</li></ul>",o:[["How to open one","sv_open"],["Other accounts","savings"]]},
+sv_sal:{t:"<b>Salary Account</b><ul><li>Zero minimum balance while salary is credited monthly</li><li>Free personal accounting tools and a pre-approved overdraft</li><li>Your employer must be on our partner list</li></ul>",o:[["How to open one","sv_open"],["Other accounts","savings"]]},
+sv_kid:{t:"<b>Kids’ Account</b> (for ages 0–17)<ul><li>Opened by a parent or guardian</li><li>Interest: 3.0% a year, minimum balance ₹500</li><li>Parent-controlled limits on spending</li></ul>",o:[["How to open one","sv_open"],["Other accounts","savings"]]},
+sv_open:{t:"You can open an account online in about 10 minutes, or at any branch.<ul><li>Photo ID and address proof (Aadhaar, passport or driving licence)</li><li>PAN card</li><li>Two passport-size photos for branch visits</li><li>An opening deposit that meets the account’s minimum</li></ul>",o:[["Documents for minors","sv_kid"],["Debit cards","cards"],["Main menu","start"]]},
+loans:{t:"Which loan are you interested in?",o:[["Home loan","ln_home"],["Personal loan","ln_pers"],["Education loan","ln_edu"],["Car loan","ln_car"],["Calculate my EMI","emi"],["Eligibility & documents","ln_elig"]]},
+ln_home:{t:"<b>Home loan</b><ul><li>Rate: from 8.4% a year</li><li>Up to ₹5 crore, up to 30 years</li><li>Funds up to 80% of the property value</li><li>Processing fee: 0.5% of the loan</li></ul>",o:[["Calculate my EMI","emi"],["Eligibility & documents","ln_elig"],["Other loans","loans"]]},
+ln_pers:{t:"<b>Personal loan</b><ul><li>Rate: from 10.9% a year</li><li>₹50,000 to ₹25 lakh, 1 to 5 years</li><li>No collateral needed</li><li>Money can reach you within 48 hours of approval</li></ul>",o:[["Calculate my EMI","emi"],["Eligibility & documents","ln_elig"],["Other loans","loans"]]},
+ln_edu:{t:"<b>Education loan</b><ul><li>Rate: from 9.2% a year</li><li>Up to ₹40 lakh for study in India or abroad</li><li>Repayment starts 6 months after the course ends</li></ul>",o:[["Calculate my EMI","emi"],["Eligibility & documents","ln_elig"],["Other loans","loans"]]},
+ln_car:{t:"<b>Car loan</b><ul><li>Rate: from 8.9% a year</li><li>Funds up to 90% of the on-road price</li><li>Tenure: 1 to 7 years</li></ul>",o:[["Calculate my EMI","emi"],["Eligibility & documents","ln_elig"],["Other loans","loans"]]},
+ln_elig:{t:"<b>Basic eligibility</b><ul><li>Age 21 to 60 at the end of the loan</li><li>Steady income, salaried for 1 year or self-employed for 2 years</li><li>Credit score of 700 or above</li></ul><b>Documents:</b> ID and address proof, PAN, last 3 salary slips (or 2 years of ITR), 6 months of bank statements.",o:[["Calculate my EMI","emi"],["Other loans","loans"],["Main menu","start"]]},
+cards:{t:"What do you need to know about debit cards?",o:[["Card types","cd_types"],["Block a lost card","cd_block"],["Set or reset PIN","cd_pin"],["Limits & fees","cd_limits"]]},
+cd_types:{t:"<b>Debit card types</b><ul><li><b>Classic:</b> free with Basic Savings</li><li><b>Platinum:</b> 1% cashback on dining, free with Premium Savings</li><li><b>Contactless:</b> tap to pay up to ₹5,000 without a PIN</li></ul>",o:[["Limits & fees","cd_limits"],["Main menu","start"]]},
+cd_block:{t:"<b>Block your card right away</b><ul><li>Call 1800-000-1234 (24×7, toll free)</li><li>Or open the app: Cards → Block card</li><li>Or send SMS “BLOCK” followed by the last 4 digits to 56767</li></ul>A replacement card arrives in 5 to 7 working days.<span class='note'>If you see a transaction you did not make, report it within 3 days.</span>",o:[["Set or reset PIN","cd_pin"],["Talk to a person","human"],["Main menu","start"]]},
+cd_pin:{t:"You can set a new PIN in three ways:<ul><li>App: Cards → Set PIN, then enter the OTP</li><li>Any Meridian ATM: insert the card and choose “Green PIN”</li><li>Call 1800-000-1234 and verify your identity</li></ul>",o:[["Block a lost card","cd_block"],["Main menu","start"]]},
+cd_limits:{t:"<b>Daily limits (Classic card)</b><ul><li>ATM withdrawal: ₹40,000</li><li>Shopping and online: ₹1,00,000</li></ul><b>Fees:</b> first 5 ATM withdrawals a month are free, then ₹21 each. Annual card fee: ₹0 for Basic, ₹199 for Platinum.",o:[["Card types","cd_types"],["Main menu","start"]]},
+services:{t:"Which service can I explain?",o:[["Net banking & app","sv_net"],["UPI payments","sv_upi"],["Branch & ATM hours","sv_hours"],["Cheques & drafts","sv_chq"],["Lockers","sv_lock"]]},
+sv_net:{t:"<b>Net banking and the Meridian app</b><ul><li>Check balances, transfer money, pay bills and set up standing orders</li><li>Register with your account number, debit card and a mobile number</li><li>Transfers: NEFT, IMPS and RTGS, with IMPS available 24×7</li></ul>",o:[["UPI payments","sv_upi"],["Main menu","start"]]},
+sv_upi:{t:"<b>UPI</b><ul><li>Link your account in the app under Payments → UPI</li><li>Send money by mobile number or UPI ID, or scan a QR code</li><li>Limit: ₹1 lakh per day, free of charge</li></ul>",o:[["Net banking & app","sv_net"],["Main menu","start"]]},
+sv_hours:{t:"<b>Branches:</b> Monday to Friday, 10:00 AM to 4:00 PM, and the 1st, 3rd and 5th Saturdays 10:00 AM to 1:00 PM. Closed on Sundays and bank holidays.<br><b>ATMs:</b> open 24×7. Phone banking: 24×7 on 1800-000-1234.",o:[["Talk to a person","human"],["Main menu","start"]]},
+sv_chq:{t:"<b>Cheque book:</b> request it in the app or at a branch. 25 leaves a year are free for Basic Savings, and unlimited for Premium.<br><b>Demand draft:</b> visit a branch with ID. Fee ₹50 per draft up to ₹50,000.",o:[["Main menu","start"]]},
+sv_lock:{t:"Lockers come in small, medium and large, with annual rent from ₹2,500 to ₹9,000 depending on branch. Availability varies, so ask your branch to add you to the waiting list. You need an account that is at least 6 months old.",o:[["Branch & ATM hours","sv_hours"],["Main menu","start"]]},
+human:{t:"I can’t take care of everything here. You can reach a person at:<ul><li><b>Phone:</b> 1800-000-1234 (24×7, toll free)</li><li><b>Email:</b> help@meridianbank.example</li><li><b>Branch:</b> Monday to Friday, 10:00 AM to 4:00 PM</li></ul>",o:[["Main menu","start"]]},
+emi:{t:"Let’s estimate your EMI. First, <b>how much do you want to borrow</b> (in ₹)? For example, 500000.",o:[["Cancel","loans"]],ask:"amt"},
+nomatch:{t:"I’m not sure I understood that. Try a short phrase like “open account”, “home loan rate” or “block card”, or pick a topic below.",o:MENU}
+};
+var KW=[
+[/block|lost|stolen|hotlist/,"cd_block"],[/pin\b|reset pin|forgot pin/,"cd_pin"],[/limit|atm fee|annual fee|withdraw/,"cd_limits"],[/debit|card|contactless|platinum/,"cards"],
+[/emi|calculat/,"emi"],[/home loan|housing|mortgage/,"ln_home"],[/personal loan/,"ln_pers"],[/education|student/,"ln_edu"],[/car loan|auto|vehicle/,"ln_car"],[/eligib|document|kyc|proof/,"ln_elig"],[/loan|borrow|interest rate/,"loans"],
+[/open|apply account|new account|register account/,"sv_open"],[/salary/,"sv_sal"],[/kid|child|minor/,"sv_kid"],[/premium/,"sv_prem"],[/basic|minimum balance/,"sv_basic"],[/saving|account|deposit/,"savings"],
+[/upi|gpay|phonepe|qr/,"sv_upi"],[/net ?banking|app|online|neft|imps|rtgs|transfer/,"sv_net"],[/hour|timing|open now|branch|atm/,"sv_hours"],[/cheque|check|draft/,"sv_chq"],[/locker/,"sv_lock"],[/service/,"services"],
+[/human|agent|person|call|contact|support|complain|phone|email/,"human"],[/^(menu|start|home|help|hi|hello|hey)\b/,"start"]
+];
+var log=document.getElementById("log"),inp=document.getElementById("inp"),st=null;
+function add(cls,html){var d=document.createElement("div");d.className="msg "+cls;if(cls==="user")d.textContent=html;else d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+function chips(o,root){var w=document.createElement("div");w.className="chips";o.forEach(function(x){var b=document.createElement("button");b.type="button";b.className="chip";b.textContent=x[0];b.onclick=function(){clearChips();add("user",x[0]);go(x[1])};w.appendChild(b)});
+ if(!root){var m=document.createElement("button");m.type="button";m.className="chip ghost";m.textContent="Main menu";m.onclick=function(){clearChips();add("user","Main menu");go("start")};if(!o.some(function(x){return x[1]==="start"}))w.appendChild(m)}
+ log.appendChild(w);log.scrollTop=log.scrollHeight}
+function clearChips(){document.querySelectorAll(".chips").forEach(function(c){c.remove()})}
+function say(html,o,root,delay){clearChips();var t=document.createElement("div");t.className="msg bot typing";t.innerHTML="<i></i><i></i><i></i>";log.appendChild(t);log.scrollTop=log.scrollHeight;
+ setTimeout(function(){t.remove();add("bot",html);if(o)chips(o,root)},delay===undefined?450:delay)}
+function go(id){var n=N[id];st=n.ask?{step:n.ask,v:{}}:null;say(n.t,n.o,n.root)}
+function num(s){var m=s.replace(/,/g,"").match(/\d+(\.\d+)?/);return m?parseFloat(m[0]):NaN}
+function inr(x){return "₹"+Math.round(x).toLocaleString("en-IN")}
+function emiFlow(txt){var v=num(txt);var cx=[["Cancel","loans"]];
+ if(isNaN(v)||v<=0){say("Please enter a number, like 500000.",cx);return}
+ if(st.step==="amt"){st.v.p=v;st.step="rate";say("Got it, "+inr(v)+". What <b>yearly interest rate</b> (%)? For example, 9.5.",cx)}
+ else if(st.step==="rate"){if(v>40){say("That rate looks too high. Enter a yearly percentage such as 9.5.",cx);return}st.v.r=v;st.step="yrs";say("And for <b>how many years</b>? For example, 10.",cx)}
+ else{var p=st.v.p,r=st.v.r/1200,n=Math.round(v*12),e=r===0?p/n:p*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1),tot=e*n;st=null;
+  say("<b>Your estimated EMI</b><div class='emi'><span>Monthly EMI</span><span>"+inr(e)+"</span><span>Total interest</span><span>"+inr(tot-p)+"</span><span>Total payable</span><span>"+inr(tot)+"</span></div><span class='note'>An estimate only. Final figures depend on your approved rate and fees.</span>",[["Check loan types","loans"],["Calculate again","emi"],["Main menu","start"]])}}
+function route(q){q=q.toLowerCase();for(var i=0;i<KW.length;i++){if(KW[i][0].test(q))return KW[i][1]}return"nomatch"}
+document.getElementById("f").onsubmit=function(e){e.preventDefault();var q=inp.value.trim();if(!q)return;inp.value="";add("user",q);
+ if(st){if(/^(cancel|stop|menu|back)$/i.test(q)){go("start");return}clearChips();emiFlow(q);return}
+ go(route(q))};
+document.getElementById("restart").onclick=function(){log.innerHTML="";st=null;go("start")};
+go("start");
+</script>
+</body>
+</html>
